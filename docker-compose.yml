@@ -1,0 +1,51 @@
+name: flight-delays
+
+x-app: &app
+  build: .
+  image: flight-delays:latest
+  environment:
+    DATABASE_URL: postgresql://flights:${POSTGRES_PASSWORD:-flights}@db:5432/flights
+  volumes:
+    - raw:/app/data/raw
+    - models:/app/models
+    - reports:/app/reports
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: flights
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-flights}
+      POSTGRES_DB: flights
+    command: postgres -c shared_buffers=512MB -c work_mem=64MB -c maintenance_work_mem=256MB -c max_wal_size=1GB
+    shm_size: 256mb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "flights", "-d", "flights"]
+      interval: 5s
+      retries: 20
+
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # One-off jobs: docker compose run --rm job python -m flightdelay.update --retrain
+  job:
+    <<: *app
+    profiles: ["job"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  raw:
+  models:
+  reports:

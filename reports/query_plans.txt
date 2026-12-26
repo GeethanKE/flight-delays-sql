@@ -1,0 +1,605 @@
+===== 01_airline_monthly_rank (without indexes) =====
+Incremental Sort  (cost=153991.52..153992.80 rows=17 width=134) (actual time=2199.735..2212.866 rows=168 loops=1)
+  Sort Key: m.source_month, (rank() OVER (?))
+  Presorted Key: m.source_month
+  Full-sort Groups: 4  Sort Method: quicksort  Average Memory: 28kB  Peak Memory: 28kB
+  Buffers: shared hit=76210 read=4616
+  ->  WindowAgg  (cost=153991.48..153992.03 rows=17 width=134) (actual time=2199.665..2212.801 rows=168 loops=1)
+        Buffers: shared hit=76210 read=4616
+        ->  Sort  (cost=153991.48..153991.52 rows=17 width=94) (actual time=2199.654..2212.620 rows=168 loops=1)
+              Sort Key: m.source_month, m.late_rate
+              Sort Method: quicksort  Memory: 39kB
+              Buffers: shared hit=76210 read=4616
+              ->  WindowAgg  (cost=153989.05..153991.13 rows=17 width=94) (actual time=2199.390..2212.504 rows=168 loops=1)
+                    Buffers: shared hit=76210 read=4616
+                    ->  Incremental Sort  (cost=153989.05..153990.83 rows=17 width=62) (actual time=2199.372..2212.409 rows=168 loops=1)
+                          Sort Key: m.airline_code, m.source_month
+                          Presorted Key: m.airline_code
+                          Full-sort Groups: 5  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+                          Buffers: shared hit=76210 read=4616
+                          ->  Merge Join  (cost=153988.97..153990.07 rows=17 width=62) (actual time=2199.340..2212.333 rows=168 loops=1)
+                                Merge Cond: (m.airline_code = a.airline_code)
+                                Buffers: shared hit=76210 read=4616
+                                ->  Sort  (cost=153987.46..153987.88 rows=168 width=47) (actual time=2199.284..2212.246 rows=168 loops=1)
+                                      Sort Key: m.airline_code
+                                      Sort Method: quicksort  Memory: 34kB
+                                      Buffers: shared hit=76209 read=4616
+                                      ->  Subquery Scan on m  (cost=153934.90..153981.25 rows=168 width=47) (actual time=2198.917..2212.187 rows=168 loops=1)
+                                            Buffers: shared hit=76209 read=4616
+                                            ->  Finalize GroupAggregate  (cost=153934.90..153979.57 rows=168 width=47) (actual time=2198.913..2212.163 rows=168 loops=1)
+                                                  Group Key: flights.source_month, flights.airline_code
+                                                  Buffers: shared hit=76209 read=4616
+                                                  ->  Gather Merge  (cost=153934.90..153974.11 rows=336 width=47) (actual time=2198.856..2211.936 rows=504 loops=1)
+                                                        Workers Planned: 2
+                                                        Workers Launched: 2
+                                                        Buffers: shared hit=76209 read=4616
+                                                        ->  Sort  (cost=152934.88..152935.30 rows=168 width=47) (actual time=2169.722..2169.736 rows=168 loops=3)
+                                                              Sort Key: flights.source_month, flights.airline_code
+                                                              Sort Method: quicksort  Memory: 38kB
+                                                              Buffers: shared hit=76209 read=4616
+                                                              Worker 0:  Sort Method: quicksort  Memory: 38kB
+                                                              Worker 1:  Sort Method: quicksort  Memory: 38kB
+                                                              ->  Partial HashAggregate  (cost=152926.99..152928.67 rows=168 width=47) (actual time=2169.599..2169.626 rows=168 loops=3)
+                                                                    Group Key: flights.source_month, flights.airline_code
+                                                                    Batches: 1  Memory Usage: 64kB
+                                                                    Buffers: shared hit=76177 read=4616
+                                                                    Worker 0:  Batches: 1  Memory Usage: 64kB
+                                                                    Worker 1:  Batches: 1  Memory Usage: 64kB
+                                                                    ->  Parallel Seq Scan on flights  (cost=0.00..109965.75 rows=2864083 width=9) (actual time=31.003..839.272 rows=2293161 loops=3)
+                                                                          Filter: (arr_delay_min IS NOT NULL)
+                                                                          Rows Removed by Filter: 40712
+                                                                          Buffers: shared hit=76177 read=4616
+                                ->  Sort  (cost=1.52..1.56 rows=17 width=18) (actual time=0.040..0.042 rows=17 loops=1)
+                                      Sort Key: a.airline_code
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on airlines a  (cost=0.00..1.17 rows=17 width=18) (actual time=0.019..0.022 rows=17 loops=1)
+                                            Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=11
+Planning Time: 0.226 ms
+JIT:
+  Functions: 47
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 2.444 ms, Inlining 0.000 ms, Optimization 9.744 ms, Emission 83.359 ms, Total 95.547 ms
+Execution Time: 2214.413 ms
+
+===== 01_airline_monthly_rank (with indexes) =====
+Incremental Sort  (cost=154020.82..154022.09 rows=17 width=134) (actual time=1435.106..1442.998 rows=168 loops=1)
+  Sort Key: m.source_month, (rank() OVER (?))
+  Presorted Key: m.source_month
+  Full-sort Groups: 4  Sort Method: quicksort  Average Memory: 28kB  Peak Memory: 28kB
+  Buffers: shared hit=51214 read=29612
+  ->  WindowAgg  (cost=154020.78..154021.33 rows=17 width=134) (actual time=1435.059..1442.953 rows=168 loops=1)
+        Buffers: shared hit=51214 read=29612
+        ->  Sort  (cost=154020.78..154020.82 rows=17 width=94) (actual time=1435.053..1442.792 rows=168 loops=1)
+              Sort Key: m.source_month, m.late_rate
+              Sort Method: quicksort  Memory: 39kB
+              Buffers: shared hit=51214 read=29612
+              ->  WindowAgg  (cost=154018.35..154020.43 rows=17 width=94) (actual time=1434.856..1442.696 rows=168 loops=1)
+                    Buffers: shared hit=51214 read=29612
+                    ->  Incremental Sort  (cost=154018.35..154020.13 rows=17 width=62) (actual time=1434.845..1442.639 rows=168 loops=1)
+                          Sort Key: m.airline_code, m.source_month
+                          Presorted Key: m.airline_code
+                          Full-sort Groups: 5  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+                          Buffers: shared hit=51214 read=29612
+                          ->  Merge Join  (cost=154018.27..154019.37 rows=17 width=62) (actual time=1434.823..1442.581 rows=168 loops=1)
+                                Merge Cond: (m.airline_code = a.airline_code)
+                                Buffers: shared hit=51214 read=29612
+                                ->  Sort  (cost=154016.75..154017.17 rows=168 width=47) (actual time=1434.796..1442.533 rows=168 loops=1)
+                                      Sort Key: m.airline_code
+                                      Sort Method: quicksort  Memory: 34kB
+                                      Buffers: shared hit=51213 read=29612
+                                      ->  Subquery Scan on m  (cost=153964.20..154010.54 rows=168 width=47) (actual time=1434.587..1442.493 rows=168 loops=1)
+                                            Buffers: shared hit=51213 read=29612
+                                            ->  Finalize GroupAggregate  (cost=153964.20..154008.86 rows=168 width=47) (actual time=1434.585..1442.479 rows=168 loops=1)
+                                                  Group Key: flights.source_month, flights.airline_code
+                                                  Buffers: shared hit=51213 read=29612
+                                                  ->  Gather Merge  (cost=153964.20..154003.40 rows=336 width=47) (actual time=1434.570..1442.366 rows=504 loops=1)
+                                                        Workers Planned: 2
+                                                        Workers Launched: 2
+                                                        Buffers: shared hit=51213 read=29612
+                                                        ->  Sort  (cost=152964.18..152964.60 rows=168 width=47) (actual time=1404.659..1404.666 rows=168 loops=3)
+                                                              Sort Key: flights.source_month, flights.airline_code
+                                                              Sort Method: quicksort  Memory: 38kB
+                                                              Buffers: shared hit=51213 read=29612
+                                                              Worker 0:  Sort Method: quicksort  Memory: 38kB
+                                                              Worker 1:  Sort Method: quicksort  Memory: 38kB
+                                                              ->  Partial HashAggregate  (cost=152956.29..152957.97 rows=168 width=47) (actual time=1404.577..1404.594 rows=168 loops=3)
+                                                                    Group Key: flights.source_month, flights.airline_code
+                                                                    Batches: 1  Memory Usage: 64kB
+                                                                    Buffers: shared hit=51181 read=29612
+                                                                    Worker 0:  Batches: 1  Memory Usage: 64kB
+                                                                    Worker 1:  Batches: 1  Memory Usage: 64kB
+                                                                    ->  Parallel Seq Scan on flights  (cost=0.00..109965.21 rows=2866072 width=9) (actual time=28.427..581.087 rows=2293161 loops=3)
+                                                                          Filter: (arr_delay_min IS NOT NULL)
+                                                                          Rows Removed by Filter: 40712
+                                                                          Buffers: shared hit=51181 read=29612
+                                ->  Sort  (cost=1.52..1.56 rows=17 width=18) (actual time=0.019..0.021 rows=17 loops=1)
+                                      Sort Key: a.airline_code
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on airlines a  (cost=0.00..1.17 rows=17 width=18) (actual time=0.007..0.009 rows=17 loops=1)
+                                            Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=11
+Planning Time: 0.223 ms
+JIT:
+  Functions: 47
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 2.936 ms, Inlining 0.000 ms, Optimization 1.892 ms, Emission 83.441 ms, Total 88.269 ms
+Execution Time: 1445.034 ms
+
+===== 02_worst_airports (without indexes) =====
+Limit  (cost=1111554.83..1111554.88 rows=20 width=138) (actual time=2710.476..2710.483 rows=20 loops=1)
+  Buffers: shared hit=76486 read=4360, temp read=13502 written=13508
+  ->  Sort  (cost=1111554.83..1111555.11 rows=111 width=138) (actual time=2516.807..2516.811 rows=20 loops=1)
+        Sort Key: (dense_rank() OVER (?))
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=76486 read=4360, temp read=13502 written=13508
+        ->  WindowAgg  (cost=1111546.05..1111551.88 rows=111 width=138) (actual time=2516.745..2516.779 rows=66 loops=1)
+              Buffers: shared hit=76486 read=4360, temp read=13502 written=13508
+              ->  WindowAgg  (cost=1111546.05..1111547.99 rows=111 width=74) (actual time=2516.663..2516.699 rows=66 loops=1)
+                    Buffers: shared hit=76486 read=4360, temp read=13502 written=13508
+                    ->  Sort  (cost=1111546.05..1111546.33 rows=111 width=66) (actual time=2516.615..2516.625 rows=66 loops=1)
+                          Sort Key: (avg(((flights.dep_delay_min >= 15))::integer)) DESC
+                          Sort Method: quicksort  Memory: 29kB
+                          Buffers: shared hit=76486 read=4360, temp read=13502 written=13508
+                          ->  Merge Join  (cost=975706.69..1111542.28 rows=111 width=66) (actual time=1299.425..2516.333 rows=66 loops=1)
+                                Merge Cond: (flights.origin_airport_id = p.airport_id)
+                                Buffers: shared hit=76486 read=4360, temp read=13502 written=13508
+                                ->  GroupAggregate  (cost=975706.42..1111516.90 rows=111 width=52) (actual time=1299.365..2515.320 rows=66 loops=1)
+                                      Group Key: flights.origin_airport_id
+                                      Filter: (count(*) >= 20000)
+                                      Rows Removed by Filter: 286
+                                      Buffers: shared hit=76433 read=4360, temp read=13502 written=13508
+                                      ->  Sort  (cost=975706.42..992682.00 rows=6790232 width=6) (actual time=1293.683..1751.014 rows=6898743 loops=1)
+                                            Sort Key: flights.origin_airport_id
+                                            Sort Method: external merge  Disk: 108016kB
+                                            Buffers: shared hit=76433 read=4360, temp read=13502 written=13508
+                                            ->  Seq Scan on flights  (cost=0.00..150807.59 rows=6790232 width=6) (actual time=0.588..529.723 rows=6898743 loops=1)
+                                                  Filter: ((NOT cancelled) AND (dep_delay_min IS NOT NULL))
+                                                  Rows Removed by Filter: 102876
+                                                  Buffers: shared hit=76433 read=4360
+                                ->  Index Scan using airports_pkey on airports p  (cost=0.27..22.00 rows=352 width=22) (actual time=0.037..0.671 rows=333 loops=1)
+                                      Buffers: shared hit=53
+Planning Time: 0.255 ms
+JIT:
+  Functions: 26
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 1.882 ms, Inlining 13.834 ms, Optimization 103.816 ms, Emission 76.139 ms, Total 195.672 ms
+Execution Time: 2717.912 ms
+
+===== 02_worst_airports (with indexes) =====
+Limit  (cost=320134.12..320134.17 rows=20 width=138) (actual time=3245.432..3245.438 rows=20 loops=1)
+  Buffers: shared hit=3498518
+  ->  Sort  (cost=320134.12..320134.40 rows=112 width=138) (actual time=3232.975..3232.978 rows=20 loops=1)
+        Sort Key: (dense_rank() OVER (?))
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=3498518
+        ->  WindowAgg  (cost=320125.26..320131.14 rows=112 width=138) (actual time=3232.920..3232.955 rows=66 loops=1)
+              Buffers: shared hit=3498518
+              ->  WindowAgg  (cost=320125.26..320127.22 rows=112 width=74) (actual time=3232.849..3232.877 rows=66 loops=1)
+                    Buffers: shared hit=3498518
+                    ->  Sort  (cost=320125.26..320125.54 rows=112 width=66) (actual time=3232.839..3232.844 rows=66 loops=1)
+                          Sort Key: d.late_rate DESC
+                          Sort Method: quicksort  Memory: 29kB
+                          Buffers: shared hit=3498518
+                          ->  Nested Loop  (cost=0.43..320121.45 rows=112 width=66) (actual time=3231.078..3232.813 rows=66 loops=1)
+                                Join Filter: (p.airport_id = d.origin_airport_id)
+                                Rows Removed by Join Filter: 21021
+                                Buffers: shared hit=3498518
+                                ->  Seq Scan on airports p  (cost=0.00..13.52 rows=352 width=22) (actual time=0.011..0.042 rows=352 loops=1)
+                                      Buffers: shared hit=10
+                                ->  Materialize  (cost=0.43..319518.50 rows=112 width=52) (actual time=0.032..9.181 rows=60 loops=352)
+                                      Buffers: shared hit=3498508
+                                      ->  Subquery Scan on d  (cost=0.43..319517.94 rows=112 width=52) (actual time=11.189..3230.645 rows=66 loops=1)
+                                            Buffers: shared hit=3498508
+                                            ->  GroupAggregate  (cost=0.43..319516.82 rows=112 width=52) (actual time=11.187..3230.510 rows=66 loops=1)
+                                                  Group Key: flights.origin_airport_id
+                                                  Filter: (count(*) >= 20000)
+                                                  Rows Removed by Filter: 286
+                                                  Buffers: shared hit=3498508
+                                                  ->  Index Scan using flights_route_idx on flights  (cost=0.43..200591.53 rows=6795394 width=6) (actual time=0.018..2499.583 rows=6898743 loops=1)
+                                                        Filter: ((NOT cancelled) AND (dep_delay_min IS NOT NULL))
+                                                        Rows Removed by Filter: 102876
+                                                        Buffers: shared hit=3498508
+Planning Time: 0.226 ms
+JIT:
+  Functions: 26
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 1.671 ms, Inlining 0.000 ms, Optimization 0.693 ms, Emission 11.822 ms, Total 14.185 ms
+Execution Time: 3247.220 ms
+
+===== 03_delay_by_hour (without indexes) =====
+WindowAgg  (cost=154004.04..154367.12 rows=1168 width=76) (actual time=1271.031..1279.779 rows=24 loops=1)
+  Buffers: shared hit=76959 read=3848
+  ->  WindowAgg  (cost=154004.04..154329.16 rows=1168 width=52) (actual time=1270.981..1279.747 rows=24 loops=1)
+        Buffers: shared hit=76959 read=3848
+        ->  Finalize GroupAggregate  (cost=154004.04..154311.64 rows=1168 width=20) (actual time=1270.956..1279.713 rows=24 loops=1)
+              Group Key: (((flights.crs_dep_time / 100) % 24))
+              Buffers: shared hit=76959 read=3848
+              ->  Gather Merge  (cost=154004.04..154276.60 rows=2336 width=20) (actual time=1270.913..1279.663 rows=72 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=76959 read=3848
+                    ->  Sort  (cost=153004.02..153006.94 rows=1168 width=20) (actual time=1232.198..1232.201 rows=24 loops=3)
+                          Sort Key: (((flights.crs_dep_time / 100) % 24))
+                          Sort Method: quicksort  Memory: 26kB
+                          Buffers: shared hit=76959 read=3848
+                          Worker 0:  Sort Method: quicksort  Memory: 26kB
+                          Worker 1:  Sort Method: quicksort  Memory: 26kB
+                          ->  Partial HashAggregate  (cost=152926.99..152944.51 rows=1168 width=20) (actual time=1232.157..1232.167 rows=24 loops=3)
+                                Group Key: ((flights.crs_dep_time / 100) % 24)
+                                Batches: 1  Memory Usage: 73kB
+                                Buffers: shared hit=76945 read=3848
+                                Worker 0:  Batches: 1  Memory Usage: 73kB
+                                Worker 1:  Batches: 1  Memory Usage: 73kB
+                                ->  Parallel Seq Scan on flights  (cost=0.00..124286.16 rows=2864083 width=6) (actual time=19.432..703.507 rows=2293161 loops=3)
+                                      Filter: (arr_delay_min IS NOT NULL)
+                                      Rows Removed by Filter: 40712
+                                      Buffers: shared hit=76945 read=3848
+Planning Time: 0.169 ms
+JIT:
+  Functions: 36
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 11.432 ms, Inlining 0.000 ms, Optimization 1.550 ms, Emission 56.803 ms, Total 69.785 ms
+Execution Time: 1281.249 ms
+
+===== 03_delay_by_hour (with indexes) =====
+WindowAgg  (cost=154033.41..154396.80 rows=1169 width=76) (actual time=1209.721..1219.848 rows=24 loops=1)
+  Buffers: shared hit=80807
+  ->  WindowAgg  (cost=154033.41..154358.80 rows=1169 width=52) (actual time=1209.671..1219.819 rows=24 loops=1)
+        Buffers: shared hit=80807
+        ->  Finalize GroupAggregate  (cost=154033.41..154341.27 rows=1169 width=20) (actual time=1209.648..1219.787 rows=24 loops=1)
+              Group Key: (((flights.crs_dep_time / 100) % 24))
+              Buffers: shared hit=80807
+              ->  Gather Merge  (cost=154033.41..154306.20 rows=2338 width=20) (actual time=1209.612..1219.744 rows=72 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=80807
+                    ->  Sort  (cost=153033.39..153036.31 rows=1169 width=20) (actual time=1175.742..1175.746 rows=24 loops=3)
+                          Sort Key: (((flights.crs_dep_time / 100) % 24))
+                          Sort Method: quicksort  Memory: 26kB
+                          Buffers: shared hit=80807
+                          Worker 0:  Sort Method: quicksort  Memory: 26kB
+                          Worker 1:  Sort Method: quicksort  Memory: 26kB
+                          ->  Partial HashAggregate  (cost=152956.29..152973.82 rows=1169 width=20) (actual time=1175.709..1175.718 rows=24 loops=3)
+                                Group Key: ((flights.crs_dep_time / 100) % 24)
+                                Batches: 1  Memory Usage: 73kB
+                                Buffers: shared hit=80793
+                                Worker 0:  Batches: 1  Memory Usage: 73kB
+                                Worker 1:  Batches: 1  Memory Usage: 73kB
+                                ->  Parallel Seq Scan on flights  (cost=0.00..124295.57 rows=2866072 width=6) (actual time=16.936..645.661 rows=2293161 loops=3)
+                                      Filter: (arr_delay_min IS NOT NULL)
+                                      Rows Removed by Filter: 40712
+                                      Buffers: shared hit=80793
+Planning Time: 0.141 ms
+JIT:
+  Functions: 36
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 10.312 ms, Inlining 0.000 ms, Optimization 1.113 ms, Emission 49.731 ms, Total 61.156 ms
+Execution Time: 1221.286 ms
+
+===== 04_airport_daily_trend (without indexes) =====
+WindowAgg  (cost=133844.11..134078.24 rows=365 width=60) (actual time=961.622..970.581 rows=365 loops=1)
+  Buffers: shared hit=77570 read=3272
+  ->  Finalize GroupAggregate  (cost=133844.11..134067.29 rows=365 width=28) (actual time=947.332..956.024 rows=365 loops=1)
+        Group Key: f.flight_date
+        Buffers: shared hit=77570 read=3272
+        ->  Gather Merge  (cost=133844.11..134056.34 rows=730 width=28) (actual time=947.298..955.907 rows=369 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=77570 read=3272
+              ->  Partial GroupAggregate  (cost=132844.09..132972.06 rows=365 width=28) (actual time=910.773..913.661 rows=123 loops=3)
+                    Group Key: f.flight_date
+                    Buffers: shared hit=77570 read=3272
+                    ->  Sort  (cost=132844.09..132864.81 rows=8288 width=7) (actual time=910.709..911.790 rows=28910 loops=3)
+                          Sort Key: f.flight_date
+                          Sort Method: quicksort  Memory: 1776kB
+                          Buffers: shared hit=77570 read=3272
+                          Worker 0:  Sort Method: quicksort  Memory: 1577kB
+                          Worker 1:  Sort Method: quicksort  Memory: 1663kB
+                          ->  Hash Join  (cost=2.50..132304.67 rows=8288 width=7) (actual time=20.452..896.706 rows=28910 loops=3)
+                                Hash Cond: (f.origin_airport_id = p.airport_id)
+                                Buffers: shared hit=77554 read=3272
+                                ->  Parallel Seq Scan on flights f  (cost=0.00..124552.12 rows=2917275 width=11) (actual time=16.724..514.090 rows=2333873 loops=3)
+                                      Filter: ((flight_date >= '2025-01-01'::date) AND (flight_date < '2026-01-01'::date))
+                                      Buffers: shared hit=77521 read=3272
+                                ->  Hash  (cost=2.49..2.49 rows=1 width=4) (actual time=2.728..2.729 rows=1 loops=3)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                      Buffers: shared hit=11
+                                      ->  Index Scan using airports_code_key on airports p  (cost=0.27..2.49 rows=1 width=4) (actual time=2.716..2.717 rows=1 loops=3)
+                                            Index Cond: (code = 'AUS'::text)
+                                            Buffers: shared hit=11
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.284 ms
+JIT:
+  Functions: 68
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 3.147 ms, Inlining 0.000 ms, Optimization 1.778 ms, Emission 70.725 ms, Total 75.650 ms
+Execution Time: 980.553 ms
+
+===== 04_airport_daily_trend (with indexes) =====
+WindowAgg  (cost=20395.11..20406.98 rows=365 width=60) (actual time=25.637..25.849 rows=365 loops=1)
+  Buffers: shared hit=1449
+  ->  Sort  (cost=20395.11..20396.03 rows=365 width=28) (actual time=25.623..25.637 rows=365 loops=1)
+        Sort Key: f.flight_date
+        Sort Method: quicksort  Memory: 44kB
+        Buffers: shared hit=1449
+        ->  HashAggregate  (cost=20375.93..20379.58 rows=365 width=28) (actual time=25.536..25.570 rows=365 loops=1)
+              Group Key: f.flight_date
+              Batches: 1  Memory Usage: 93kB
+              Buffers: shared hit=1449
+              ->  Nested Loop  (cost=182.61..20127.31 rows=19890 width=7) (actual time=1.684..18.001 rows=86731 loops=1)
+                    Buffers: shared hit=1449
+                    ->  Index Scan using airports_code_key on airports p  (cost=0.27..2.49 rows=1 width=4) (actual time=0.008..0.012 rows=1 loops=1)
+                          Index Cond: (code = 'AUS'::text)
+                          Buffers: shared hit=3
+                    ->  Bitmap Heap Scan on flights f  (cost=182.34..19917.07 rows=20775 width=11) (actual time=1.674..9.570 rows=86731 loops=1)
+                          Recheck Cond: (origin_airport_id = p.airport_id)
+                          Filter: ((flight_date >= '2025-01-01'::date) AND (flight_date < '2026-01-01'::date))
+                          Heap Blocks: exact=1368
+                          Buffers: shared hit=1446
+                          ->  Bitmap Index Scan on flights_route_idx  (cost=0.00..177.15 rows=20775 width=0) (actual time=1.546..1.546 rows=86731 loops=1)
+                                Index Cond: (origin_airport_id = p.airport_id)
+                                Buffers: shared hit=78
+Planning:
+  Buffers: shared hit=22
+Planning Time: 0.309 ms
+Execution Time: 25.907 ms
+
+===== 05_flight_history (without indexes) =====
+Sort  (cost=124247.23..124247.77 rows=218 width=58) (actual time=203.162..203.173 rows=260 loops=1)
+  Sort Key: f.flight_date DESC, f.crs_dep_time
+  Sort Method: quicksort  Memory: 40kB
+  Buffers: shared hit=47136
+  ->  WindowAgg  (cost=570.51..124238.76 rows=218 width=58) (actual time=196.122..203.117 rows=260 loops=1)
+        Buffers: shared hit=47136
+        ->  WindowAgg  (cost=570.51..124231.67 rows=218 width=26) (actual time=184.024..190.815 rows=260 loops=1)
+              Buffers: shared hit=47136
+              ->  Incremental Sort  (cost=570.51..124226.77 rows=218 width=24) (actual time=184.012..190.725 rows=260 loops=1)
+                    Sort Key: f.origin_airport_id, f.dest_airport_id, f.flight_date, f.crs_dep_time
+                    Presorted Key: f.origin_airport_id
+                    Full-sort Groups: 3  Sort Method: quicksort  Average Memory: 28kB  Peak Memory: 28kB
+                    Pre-sorted Groups: 2  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                    Buffers: shared hit=47136
+                    ->  Nested Loop  (cost=0.71..124216.96 rows=218 width=24) (actual time=182.353..190.653 rows=260 loops=1)
+                          Join Filter: (f.dest_airport_id = d.airport_id)
+                          Rows Removed by Join Filter: 20218
+                          Buffers: shared hit=47136
+                          ->  Nested Loop  (cost=0.71..123056.77 rows=218 width=20) (actual time=182.280..189.016 rows=260 loops=1)
+                                Join Filter: (f.origin_airport_id = o.airport_id)
+                                Rows Removed by Join Filter: 91260
+                                Buffers: shared hit=47127
+                                ->  Index Scan using airports_pkey on airports o  (cost=0.27..22.00 rows=352 width=8) (actual time=0.014..0.063 rows=352 loops=1)
+                                      Buffers: shared hit=55
+                                ->  Materialize  (cost=0.43..121884.27 rows=218 width=16) (actual time=0.003..0.525 rows=260 loops=352)
+                                      Buffers: shared hit=47072
+                                      ->  Index Scan using flights_natural_key on flights f  (cost=0.43..121883.18 rows=218 width=16) (actual time=1.139..181.729 rows=260 loops=1)
+                                            Index Cond: ((airline_code = 'WN'::text) AND (flight_number = 1))
+                                            Buffers: shared hit=47072
+                          ->  Materialize  (cost=0.00..15.28 rows=352 width=8) (actual time=0.000..0.003 rows=79 loops=260)
+                                Buffers: shared hit=9
+                                ->  Seq Scan on airports d  (cost=0.00..13.52 rows=352 width=8) (actual time=0.010..0.031 rows=264 loops=1)
+                                      Buffers: shared hit=9
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.251 ms
+JIT:
+  Functions: 30
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 1.753 ms, Inlining 0.000 ms, Optimization 0.733 ms, Emission 11.399 ms, Total 13.884 ms
+Execution Time: 205.055 ms
+
+===== 05_flight_history (with indexes) =====
+Sort  (cost=312.99..313.54 rows=220 width=58) (actual time=0.690..0.700 rows=260 loops=1)
+  Sort Key: f.flight_date DESC, f.crs_dep_time
+  Sort Method: quicksort  Memory: 40kB
+  Buffers: shared hit=283
+  ->  WindowAgg  (cost=291.79..304.44 rows=220 width=58) (actual time=0.398..0.630 rows=260 loops=1)
+        Buffers: shared hit=283
+        ->  WindowAgg  (cost=291.79..297.29 rows=220 width=26) (actual time=0.396..0.478 rows=260 loops=1)
+              Buffers: shared hit=283
+              ->  Sort  (cost=291.79..292.34 rows=220 width=24) (actual time=0.394..0.404 rows=260 loops=1)
+                    Sort Key: f.origin_airport_id, f.dest_airport_id, f.flight_date, f.crs_dep_time
+                    Sort Method: quicksort  Memory: 39kB
+                    Buffers: shared hit=283
+                    ->  Hash Join  (cost=36.27..283.23 rows=220 width=24) (actual time=0.159..0.321 rows=260 loops=1)
+                          Hash Cond: (f.dest_airport_id = d.airport_id)
+                          Buffers: shared hit=283
+                          ->  Hash Join  (cost=18.35..264.72 rows=220 width=20) (actual time=0.056..0.190 rows=260 loops=1)
+                                Hash Cond: (f.origin_airport_id = o.airport_id)
+                                Buffers: shared hit=273
+                                ->  Index Scan using flights_flightno_idx on flights f  (cost=0.43..246.21 rows=220 width=16) (actual time=0.006..0.101 rows=260 loops=1)
+                                      Index Cond: ((airline_code = 'WN'::text) AND (flight_number = 1))
+                                      Buffers: shared hit=263
+                                ->  Hash  (cost=13.52..13.52 rows=352 width=8) (actual time=0.048..0.048 rows=352 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 22kB
+                                      Buffers: shared hit=10
+                                      ->  Seq Scan on airports o  (cost=0.00..13.52 rows=352 width=8) (actual time=0.001..0.021 rows=352 loops=1)
+                                            Buffers: shared hit=10
+                          ->  Hash  (cost=13.52..13.52 rows=352 width=8) (actual time=0.102..0.102 rows=352 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 22kB
+                                Buffers: shared hit=10
+                                ->  Seq Scan on airports d  (cost=0.00..13.52 rows=352 width=8) (actual time=0.002..0.075 rows=352 loops=1)
+                                      Buffers: shared hit=10
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.177 ms
+Execution Time: 0.736 ms
+
+===== 06_aircraft_rotation (without indexes) =====
+WindowAgg  (cost=1647.44..63615.49 rows=113 width=28) (actual time=180.257..183.709 rows=122 loops=1)
+  Buffers: shared hit=601797
+  InitPlan 1 (returns $0)
+    ->  Limit  (cost=0.43..1.00 rows=1 width=10) (actual time=0.021..0.022 rows=1 loops=1)
+          Buffers: shared hit=4
+          ->  Index Scan using flights_natural_key on flights  (cost=0.43..2088.54 rows=3664 width=10) (actual time=0.020..0.020 rows=1 loops=1)
+                Index Cond: ((flight_date = '2025-07-01'::date) AND (airline_code = 'WN'::text))
+                Filter: (tail_number IS NOT NULL)
+                Buffers: shared hit=4
+  ->  Incremental Sort  (cost=1646.44..63612.22 rows=113 width=18) (actual time=180.246..183.658 rows=122 loops=1)
+        Sort Key: f.flight_date, f.crs_dep_time
+        Presorted Key: f.flight_date
+        Full-sort Groups: 4  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=601797
+        ->  Gather Merge  (cost=1001.00..63607.70 rows=113 width=18) (actual time=180.034..183.621 rows=122 loops=1)
+              Workers Planned: 2
+              Params Evaluated: $0
+              Workers Launched: 2
+              Buffers: shared hit=601797
+              ->  Nested Loop  (cost=0.98..62594.63 rows=47 width=18) (actual time=3.440..102.268 rows=41 loops=3)
+                    Buffers: shared hit=601793
+                    ->  Nested Loop  (cost=0.71..62574.14 rows=47 width=18) (actual time=3.432..102.192 rows=41 loops=3)
+                          Buffers: shared hit=601427
+                          ->  Parallel Index Scan using flights_natural_key on flights f  (cost=0.43..62553.64 rows=47 width=18) (actual time=3.408..102.054 rows=41 loops=3)
+                                Index Cond: ((flight_date >= '2025-07-01'::date) AND (flight_date < '2025-08-01'::date))
+                                Filter: ((NOT cancelled) AND (tail_number = $0))
+                                Rows Removed by Filter: 210435
+                                Buffers: shared hit=601059
+                          ->  Index Scan using airports_pkey on airports o  (cost=0.27..0.44 rows=1 width=8) (actual time=0.002..0.002 rows=1 loops=122)
+                                Index Cond: (airport_id = f.origin_airport_id)
+                                Buffers: shared hit=368
+                    ->  Index Scan using airports_pkey on airports d  (cost=0.27..0.44 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=122)
+                          Index Cond: (airport_id = f.dest_airport_id)
+                          Buffers: shared hit=366
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.312 ms
+Execution Time: 183.759 ms
+
+===== 06_aircraft_rotation (with indexes) =====
+WindowAgg  (cost=164.90..167.31 rows=107 width=28) (actual time=0.209..0.305 rows=122 loops=1)
+  Buffers: shared hit=146
+  InitPlan 1 (returns $0)
+    ->  Limit  (cost=0.43..1.01 rows=1 width=10) (actual time=0.008..0.008 rows=1 loops=1)
+          Buffers: shared hit=4
+          ->  Index Scan using flights_natural_key on flights  (cost=0.43..2112.78 rows=3682 width=10) (actual time=0.007..0.007 rows=1 loops=1)
+                Index Cond: ((flight_date = '2025-07-01'::date) AND (airline_code = 'WN'::text))
+                Filter: (tail_number IS NOT NULL)
+                Buffers: shared hit=4
+  ->  Sort  (cost=163.89..164.16 rows=107 width=18) (actual time=0.206..0.211 rows=122 loops=1)
+        Sort Key: f.flight_date, f.crs_dep_time
+        Sort Method: quicksort  Memory: 30kB
+        Buffers: shared hit=146
+        ->  Hash Join  (cost=36.27..160.29 rows=107 width=18) (actual time=0.116..0.188 rows=122 loops=1)
+              Hash Cond: (f.dest_airport_id = d.airport_id)
+              Buffers: shared hit=146
+              ->  Hash Join  (cost=18.35..142.09 rows=107 width=18) (actual time=0.063..0.121 rows=122 loops=1)
+                    Hash Cond: (f.origin_airport_id = o.airport_id)
+                    Buffers: shared hit=136
+                    ->  Index Scan using flights_tail_date_idx on flights f  (cost=0.43..123.88 rows=107 width=18) (actual time=0.013..0.058 rows=122 loops=1)
+                          Index Cond: ((tail_number = $0) AND (flight_date >= '2025-07-01'::date) AND (flight_date < '2025-08-01'::date))
+                          Filter: (NOT cancelled)
+                          Buffers: shared hit=126
+                    ->  Hash  (cost=13.52..13.52 rows=352 width=8) (actual time=0.047..0.048 rows=352 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 22kB
+                          Buffers: shared hit=10
+                          ->  Seq Scan on airports o  (cost=0.00..13.52 rows=352 width=8) (actual time=0.001..0.021 rows=352 loops=1)
+                                Buffers: shared hit=10
+              ->  Hash  (cost=13.52..13.52 rows=352 width=8) (actual time=0.051..0.051 rows=352 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 22kB
+                    Buffers: shared hit=10
+                    ->  Seq Scan on airports d  (cost=0.00..13.52 rows=352 width=8) (actual time=0.002..0.024 rows=352 loops=1)
+                          Buffers: shared hit=10
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.220 ms
+Execution Time: 0.325 ms
+
+===== 07_route_reliability (without indexes) =====
+Incremental Sort  (cost=115145.92..115159.99 rows=17 width=99) (actual time=203.848..203.851 rows=12 loops=1)
+  Sort Key: f.source_month, (rank() OVER (?))
+  Presorted Key: f.source_month
+  Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=97276
+  ->  WindowAgg  (cost=115145.08..115159.22 rows=17 width=99) (actual time=203.832..203.843 rows=12 loops=1)
+        Buffers: shared hit=97276
+        ->  Incremental Sort  (cost=115145.08..115158.84 rows=17 width=59) (actual time=203.823..203.826 rows=12 loops=1)
+              Sort Key: f.source_month, (avg(((f.arr_delay_min >= 15))::integer))
+              Presorted Key: f.source_month
+              Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+              Buffers: shared hit=97276
+              ->  Nested Loop  (cost=115144.26..115158.08 rows=17 width=59) (actual time=203.430..203.818 rows=12 loops=1)
+                    Buffers: shared hit=97276
+                    ->  GroupAggregate  (cost=115144.12..115145.77 rows=55 width=47) (actual time=203.405..203.786 rows=12 loops=1)
+                          Group Key: f.source_month, f.airline_code
+                          Buffers: shared hit=97252
+                          ->  Sort  (cost=115144.12..115144.26 rows=55 width=9) (actual time=203.328..203.466 rows=3990 loops=1)
+                                Sort Key: f.source_month, f.airline_code
+                                Sort Method: quicksort  Memory: 252kB
+                                Buffers: shared hit=97252
+                                ->  Nested Loop  (cost=0.98..115142.53 rows=55 width=9) (actual time=11.691..202.825 rows=3990 loops=1)
+                                      Join Filter: (f.origin_airport_id = o.airport_id)
+                                      Rows Removed by Join Filter: 50411
+                                      Buffers: shared hit=97252
+                                      ->  Index Scan using airports_code_key on airports o  (cost=0.27..2.49 rows=1 width=4) (actual time=0.037..0.038 rows=1 loops=1)
+                                            Index Cond: (code = 'DAL'::text)
+                                            Buffers: shared hit=3
+                                      ->  Nested Loop  (cost=0.71..114895.94 rows=19528 width=13) (actual time=11.457..200.425 rows=54401 loops=1)
+                                            Buffers: shared hit=97249
+                                            ->  Index Scan using airports_code_key on airports d  (cost=0.27..2.49 rows=1 width=4) (actual time=0.006..0.007 rows=1 loops=1)
+                                                  Index Cond: (code = 'HOU'::text)
+                                                  Buffers: shared hit=3
+                                            ->  Index Scan using flights_natural_key on flights f  (cost=0.43..114688.87 rows=20458 width=17) (actual time=0.118..184.134 rows=54401 loops=1)
+                                                  Index Cond: (dest_airport_id = d.airport_id)
+                                                  Filter: (arr_delay_min IS NOT NULL)
+                                                  Rows Removed by Filter: 842
+                                                  Buffers: shared hit=97246
+                    ->  Index Scan using airlines_pkey on airlines a  (cost=0.14..0.21 rows=1 width=18) (actual time=0.001..0.001 rows=1 loops=12)
+                          Index Cond: (airline_code = f.airline_code)
+                          Buffers: shared hit=24
+Planning:
+  Buffers: shared hit=23
+Planning Time: 0.314 ms
+JIT:
+  Functions: 28
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 2.182 ms, Inlining 0.000 ms, Optimization 0.664 ms, Emission 10.702 ms, Total 13.548 ms
+Execution Time: 206.179 ms
+
+===== 07_route_reliability (with indexes) =====
+Incremental Sort  (cost=81.17..82.32 rows=17 width=99) (actual time=1.939..1.941 rows=12 loops=1)
+  Sort Key: f.source_month, (rank() OVER (?))
+  Presorted Key: f.source_month
+  Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=700
+  ->  WindowAgg  (cost=81.13..81.56 rows=17 width=99) (actual time=1.929..1.937 rows=12 loops=1)
+        Buffers: shared hit=700
+        ->  Sort  (cost=81.13..81.17 rows=17 width=59) (actual time=1.925..1.927 rows=12 loops=1)
+              Sort Key: f.source_month, (avg(((f.arr_delay_min >= 15))::integer))
+              Sort Method: quicksort  Memory: 25kB
+              Buffers: shared hit=700
+              ->  Hash Join  (cost=79.37..80.78 rows=17 width=59) (actual time=1.916..1.922 rows=12 loops=1)
+                    Hash Cond: (f.airline_code = a.airline_code)
+                    Buffers: shared hit=700
+                    ->  HashAggregate  (cost=77.98..78.68 rows=56 width=47) (actual time=1.906..1.910 rows=12 loops=1)
+                          Group Key: f.source_month, f.airline_code
+                          Batches: 1  Memory Usage: 24kB
+                          Buffers: shared hit=699
+                          ->  Nested Loop  (cost=0.98..77.14 rows=56 width=9) (actual time=0.011..1.469 rows=3990 loops=1)
+                                Buffers: shared hit=699
+                                ->  Index Scan using airports_code_key on airports d  (cost=0.27..2.49 rows=1 width=4) (actual time=0.003..0.004 rows=1 loops=1)
+                                      Index Cond: (code = 'HOU'::text)
+                                      Buffers: shared hit=3
+                                ->  Nested Loop  (cost=0.71..74.04 rows=61 width=13) (actual time=0.007..1.193 rows=3990 loops=1)
+                                      Buffers: shared hit=696
+                                      ->  Index Scan using airports_code_key on airports o  (cost=0.27..2.49 rows=1 width=4) (actual time=0.002..0.003 rows=1 loops=1)
+                                            Index Cond: (code = 'DAL'::text)
+                                            Buffers: shared hit=3
+                                      ->  Index Scan using flights_route_idx on flights f  (cost=0.43..70.94 rows=61 width=17) (actual time=0.004..0.772 rows=3990 loops=1)
+                                            Index Cond: ((origin_airport_id = o.airport_id) AND (dest_airport_id = d.airport_id))
+                                            Filter: (arr_delay_min IS NOT NULL)
+                                            Rows Removed by Filter: 100
+                                            Buffers: shared hit=693
+                    ->  Hash  (cost=1.17..1.17 rows=17 width=18) (actual time=0.007..0.007 rows=17 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on airlines a  (cost=0.00..1.17 rows=17 width=18) (actual time=0.002..0.004 rows=17 loops=1)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=31
+Planning Time: 0.208 ms
+Execution Time: 1.970 ms
